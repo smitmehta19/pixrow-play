@@ -3,9 +3,9 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#2f2a69">
+    <meta name="theme-color" content="#12394d">
     <meta name="color-scheme" content="dark">
-    <meta name="description" content="PixRow: tap the chains, clear the picture. A calm daily pixel puzzle.">
+    <meta name="description" content="Start in Sky Harbour. Follow gold arrows, clear pixel puzzles and light up Lantern Grove in PixRow.">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,18 +13,22 @@
     <link rel="icon" type="image/png" href="TemplateData/favicon.png">
     <link rel="apple-touch-icon" href="TemplateData/touch-icon.png">
     <link rel="preload" href="TemplateData/fonts/LilitaOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
-    <link rel="stylesheet" href="TemplateData/style.css">
+    <link rel="preload" href="TemplateData/SkyHome.webp" as="image">
+    <link rel="stylesheet" href="TemplateData/style.css?v=0.22.0-web">
   </head>
   <body>
     <div id="page">
       <main id="stage">
         <canvas id="unity-canvas" width="411" height="915" tabindex="-1" aria-label="PixRow game"></canvas>
         <div id="loader">
-          <h1 class="wordmark">PixRow</h1>
-          <div class="bar" role="progressbar" aria-label="Loading PixRow" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div class="bar-fill"></div>
+          <h1 class="wordmark"><span class="sr-only">PixRow</span></h1>
+          <div class="pilot" aria-hidden="true"></div>
+          <div class="boarding">
+            <p class="status" aria-hidden="true">Loading Sky Harbour</p>
+            <div class="bar" role="progressbar" aria-label="Loading PixRow" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="bar-fill"></div>
+            </div>
           </div>
-          <p class="status" aria-hidden="true">Loading</p>
           <div class="problem" role="alert">
             <p class="problem-title"></p>
             <p class="problem-text"></p>
@@ -166,7 +170,7 @@
           barFill.style.transform = "scaleX(" + Math.max(0.02, p) + ")";
           bar.setAttribute("aria-valuenow", String(Math.round(p * 100)));
           // Unity reports downloads up to 0.9, the rest is start-up
-          statusText.textContent = p < 0.9 ? "Loading" : "Starting";
+          statusText.textContent = p < 0.9 ? "Loading Sky Harbour   " + Math.round(p * 100) + "%" : "Starting PixRow";
         }
 
         function hideLoader() {
@@ -236,16 +240,16 @@
         // ---------- Unity ----------
 
         var buildUrl = "Build";
-        var loaderUrl = buildUrl + "/web-0.21.0-web.loader.js";
+        var loaderUrl = buildUrl + "/web-0.22.0-web.loader.js";
         var config = {
           arguments: [],
-          dataUrl: buildUrl + "/web-0.21.0-web.data.unityweb",
-          frameworkUrl: buildUrl + "/web-0.21.0-web.framework.js.unityweb",
-          codeUrl: buildUrl + "/web-0.21.0-web.wasm.unityweb",
+          dataUrl: buildUrl + "/web-0.22.0-web.data.unityweb",
+          frameworkUrl: buildUrl + "/web-0.22.0-web.framework.js.unityweb",
+          codeUrl: buildUrl + "/web-0.22.0-web.wasm.unityweb",
           streamingAssetsUrl: "StreamingAssets",
           companyName: "PixRow",
           productName: "PixRow",
-          productVersion: "0.21.0-web",
+          productVersion: "0.22.0-web",
           showBanner: unityShowBanner,
           // replaces Unity's alert() box on a runtime error
           errorHandler: function (message) {

@@ -18,20 +18,18 @@
 :root {
   color-scheme: dark;
 
-  /* taken from the night world */
-  --night-top: #2f2a69;
-  --night-mid: #393a7c;
-  --night-low: #1d2b5c;
-  --night-glow: #4d4a9a;
+  --night-top: #145681;
+  --night-mid: #0e4560;
+  --night-low: #102c39;
 
   /* page around the game, a deeper shade of the same night */
-  --backdrop: #0e0f2b;
-  --backdrop-edge: #08091c;
-  --backdrop-glow: #1b1c4a;
+  --backdrop: #12394d;
+  --backdrop-edge: #051b28;
+  --backdrop-glow: #285974;
 
-  --ink: #f7f4ff;
-  --ink-soft: #c9c6ec;
-  --ink-mute: #8f8cbf;
+  --ink: #fff3d1;
+  --ink-soft: #e9f9f8;
+  --ink-mute: #bdd9e0;
   --amber: #ffcb52;
   --amber-deep: #f5a524;
   --track: rgba(233, 230, 255, 0.14);
@@ -99,6 +97,16 @@ html.is-framed #page {
     linear-gradient(180deg, var(--backdrop) 0%, var(--backdrop-edge) 100%);
 }
 
+html.is-framed #page::before {
+  content: "";
+  position: absolute;
+  inset: -48px;
+  background: url("SkyHome.webp") center 44% / cover;
+  opacity: .23;
+  filter: blur(36px);
+  pointer-events: none;
+}
+
 html.is-phone #page {
   /* the bands behind notch and home bar take the game's own top and bottom colour */
   background: linear-gradient(180deg, var(--night-top) 0%, var(--night-low) 100%);
@@ -149,9 +157,8 @@ html.is-framed #stage {
   justify-content: center;
   padding: 0 10%;
   text-align: center;
-  background:
-    radial-gradient(85% 46% at 50% 44%, rgba(77, 74, 154, 0.9) 0%, rgba(77, 74, 154, 0.45) 40%, rgba(77, 74, 154, 0.12) 70%, rgba(77, 74, 154, 0) 100%),
-    linear-gradient(180deg, var(--night-top) 0%, var(--night-mid) 50%, var(--night-low) 100%);
+  background: linear-gradient(180deg, transparent 53%, #0924383b 72%, #061e32a3),
+    url("SkyHome.webp") center / 100% 100% no-repeat var(--night-top);
   pointer-events: none;
   opacity: 1;
   transition: opacity 420ms var(--ease-out);
@@ -166,22 +173,40 @@ html.is-framed #stage {
 }
 
 .wordmark {
-  margin: 0 0 0.62em;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: calc(var(--stage-w) * 0.17);
-  line-height: 1;
-  letter-spacing: 0.005em;
-  color: var(--ink);
-  text-shadow:
-    0 0.04em 0.1em rgba(12, 10, 44, 0.55),
-    0 0.01em 0 rgba(12, 10, 44, 0.35);
+  position: absolute;
+  top: 8.5%;
+  margin: 0;
+  width: min(74%, calc(var(--stage-h) * .34));
+  aspect-ratio: 615 / 317;
+  background: url("Details.webp") 3.91% 1.71% / 203.9% 395.6% no-repeat;
+}
+
+.pilot {
+  position: absolute;
+  bottom: 29%;
+  width: min(45%, calc(var(--stage-h) * .21));
+  aspect-ratio: 311 / 308;
+  background: url("Friends.webp") .32% .53% / 403.22% 407.14% no-repeat;
+}
+
+.boarding, .problem {
+  background: #122e40f5;
+  border: 1px solid #fff3d191;
+  border-radius: 24px;
+  padding: 16px 20px 20px;
+  box-shadow: 0 5px 0 #071e2c80;
+}
+
+.boarding {
+  position: absolute;
+  top: 71%;
+  width: 76%;
 }
 
 .bar {
   position: relative;
-  width: min(46%, 220px);
-  height: 5px;
+  width: 100%;
+  height: 8px;
   border-radius: 99px;
   background: var(--track);
   overflow: hidden;
@@ -198,12 +223,13 @@ html.is-framed #stage {
 }
 
 .status {
-  margin: 16px 0 0;
+  margin: 0 0 10px;
+  font-family: var(--font-display);
   min-height: 1.4em;
-  font-size: 13px;
+  font-size: clamp(14px, calc(var(--stage-w) * .05), 23px);
   line-height: 1.4;
   letter-spacing: 0.02em;
-  color: var(--ink-soft);
+  color: var(--ink);
 }
 
 /* error, shown in place of the bar */
@@ -217,8 +243,9 @@ html.is-framed #stage {
   -webkit-user-select: text;
 }
 
-#loader.is-error .bar,
-#loader.is-error .status {
+#loader.is-error .boarding,
+#loader.is-error .pilot,
+#loader.is-error .wordmark {
   display: none;
 }
 
@@ -268,6 +295,7 @@ html.is-framed #stage {
 /* ---------- line under the game (framed layout only) ---------- */
 
 #caption {
+  position: relative;
   display: none;
   width: var(--stage-w);
   height: 44px;
