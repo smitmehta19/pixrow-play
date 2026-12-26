@@ -1,0 +1,15 @@
+{
+  "name": "PixRow",
+  "short_name": "PixRow",
+  "description": "A calm picture puzzle. Tap the arrows with a clear way and watch the picture appear.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "orientation": "portrait",
+  "background_color": "#145681",
+  "theme_color": "#145681",
+  "icons": [
+    { "src": "TemplateData/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "TemplateData/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

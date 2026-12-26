@@ -3,18 +3,16 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#12394d">
+    <meta name="theme-color" content="#145681">
     <meta name="color-scheme" content="dark">
-    <meta name="description" content="Start in Sky Harbour. Follow gold arrows, clear pixel puzzles and light up Lantern Grove in PixRow.">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="A calm picture puzzle. Tap the arrows with a clear way and watch the picture appear.">
     <title>PixRow</title>
+    <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" href="TemplateData/favicon.png">
     <link rel="apple-touch-icon" href="TemplateData/touch-icon.png">
     <link rel="preload" href="TemplateData/fonts/LilitaOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="preload" href="TemplateData/SkyHome.webp" as="image">
-    <link rel="stylesheet" href="TemplateData/style.css?v=0.24.0-web">
+    <link rel="stylesheet" href="TemplateData/style.css?v=0.25.0">
   </head>
   <body>
     <div id="page">
@@ -24,7 +22,7 @@
           <h1 class="wordmark"><span class="sr-only">PixRow</span></h1>
           <div class="pilot" aria-hidden="true"></div>
           <div class="boarding">
-            <p class="status" aria-hidden="true">Loading Sky Harbour</p>
+            <p class="status" aria-hidden="true">Loading</p>
             <div class="bar" role="progressbar" aria-label="Loading PixRow" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
               <div class="bar-fill"></div>
             </div>
@@ -32,24 +30,10 @@
           <div class="problem" role="alert">
             <p class="problem-title"></p>
             <p class="problem-text"></p>
-            <button class="problem-retry" type="button" hidden>Reload</button>
+            <button class="problem-retry" type="button" hidden>Try again</button>
           </div>
         </div>
       </main>
-      <footer id="caption">
-        <div class="caption-text">
-          <span class="caption-name">PixRow</span>
-          <span class="caption-note">Best played on a phone</span>
-        </div>
-        <button id="fullscreen" type="button" aria-label="Full screen" title="Full screen" hidden>
-          <svg class="icon-enter" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2.5 6.5v-4h4M11.5 2.5h4v4M15.5 11.5v4h-4M6.5 15.5h-4v-4"/>
-          </svg>
-          <svg class="icon-exit" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M6.5 2.5v4h-4M15.5 6.5h-4v-4M11.5 15.5v-4h4M2.5 11.5h4v4"/>
-          </svg>
-        </button>
-      </footer>
       <p class="turn-note">Turn your phone upright for a bigger board</p>
     </div>
 
@@ -62,11 +46,10 @@
         var bar = loader.querySelector(".bar");
         var barFill = loader.querySelector(".bar-fill");
         var statusText = loader.querySelector(".status");
-        var fsButton = document.getElementById("fullscreen");
 
         // ---------- layout ----------
 
-        var RATIO = 9 / 19.5;
+        var RATIO = 411 / 760;           // the game on a wide screen: full height, as wide as this
         var ua = navigator.userAgent;
         var isTouch = /iPhone|iPad|iPod|Android/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua));
         var isPhone = isTouch && Math.min(screen.width, screen.height) < 600;
@@ -75,33 +58,35 @@
           return parseFloat(value) || 0;
         }
 
+        // The height a player can really see. A browser bar at the bottom may lie over the page: the smallest of what
+        // the browser reports is the part that is never covered.
+        function visibleHeight() {
+          var h = window.innerHeight;
+          var view = window.visualViewport;
+          if (view && Math.abs(view.scale - 1) < 0.01 && view.height > 200) h = Math.min(h, view.height);
+          return Math.floor(h);
+        }
+
         function layout() {
           var vw = window.innerWidth;
-          var vh = window.innerHeight;
+          var vh = visibleHeight();
+          root.style.setProperty("--visible-h", vh + "px");
+          if (window.scrollY) window.scrollTo(0, 0);
           var w, h;
 
           if (isPhone && vh >= vw) {
-            // phone held upright: fill everything inside the safe areas
+            // phone held upright: the game fills everything; it keeps its buttons clear of the notch by itself
             root.classList.add("is-phone");
-            root.classList.remove("is-framed", "has-caption", "is-phone-side");
-            var cs = getComputedStyle(page);
-            w = Math.floor(vw - px(cs.paddingLeft) - px(cs.paddingRight));
-            h = Math.floor(vh - px(cs.paddingTop) - px(cs.paddingBottom));
-            root.style.setProperty("--radius", "0px");
+            root.classList.remove("is-framed", "is-phone-side");
+            w = vw;
+            h = vh;
           } else {
-            // computer, tablet, or a phone on its side: a portrait area, as tall as fits
+            // computer, tablet, or a phone on its side: the full height of the window, the painted world on both sides
             root.classList.add("is-framed");
             root.classList.remove("is-phone");
             root.classList.toggle("is-phone-side", isPhone);
-            var caption = !isPhone && vh >= 480;
-            root.classList.toggle("has-caption", caption);
-            var margin = isPhone ? 0 : Math.round(Math.min(40, Math.max(16, vh * 0.04)));
-            var captionH = caption ? 58 : 0;
-            var availH = vh - margin * 2 - captionH;
-            var availW = vw - (isPhone ? 0 : 32);
-            h = Math.floor(Math.min(availH, availW / RATIO));
-            w = Math.round(h * RATIO);
-            root.style.setProperty("--radius", isPhone ? "0px" : Math.round(Math.min(24, w * 0.05)) + "px");
+            h = vh;
+            w = Math.min(vw, Math.round(h * RATIO));
           }
 
           root.style.setProperty("--stage-w", Math.max(w, 1) + "px");
@@ -110,14 +95,19 @@
 
         function relayout() {
           layout();
-          // some phones report the new size a moment after rotating
+          // some phones report the new size a moment after rotating or after a browser bar has moved
           setTimeout(layout, 250);
+          setTimeout(layout, 900);
         }
 
         layout();
         window.addEventListener("resize", layout);
+        window.addEventListener("pageshow", relayout);
         window.addEventListener("orientationchange", relayout);
-        if (window.visualViewport) window.visualViewport.addEventListener("resize", layout);
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener("resize", layout);
+          window.visualViewport.addEventListener("scroll", layout);
+        }
 
         // ---------- touch and focus ----------
 
@@ -131,32 +121,91 @@
           document.addEventListener(name, function (e) { e.preventDefault(); }, { passive: false });
         });
 
-        // ---------- full screen (computer only) ----------
+        // ---------- full screen ----------
 
-        var fsEnabled = document.fullscreenEnabled || document.webkitFullscreenEnabled;
-        if (!isTouch && fsEnabled) {
-          fsButton.hidden = false;
-          fsButton.addEventListener("click", function () {
-            var current = document.fullscreenElement || document.webkitFullscreenElement;
-            if (current) {
-              (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-            } else {
-              var req = root.requestFullscreen || root.webkitRequestFullscreen;
-              var result = req.call(root);
-              if (result && result.catch) result.catch(function () {});
-            }
+        // An Android phone goes to the full screen with the first tap. A player who leaves it is not sent back in this
+        // visit: the game then shows a button for it (home, Settings). What the browser refuses is never offered.
+        var isAndroidPhone = isPhone && /Android/i.test(ua);
+        var installed = navigator.standalone === true || matches("(display-mode: fullscreen)") || matches("(display-mode: standalone)");
+        var able = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !matches("(display-mode: fullscreen)");
+        var tried = false;
+        var refused = false;
+
+        function matches(query) {
+          return !!(window.matchMedia && window.matchMedia(query).matches);
+        }
+
+        function isFull() {
+          return !!(document.fullscreenElement || document.webkitFullscreenElement);
+        }
+
+        function enterFull(asked) {
+          var ask = root.requestFullscreen || root.webkitRequestFullscreen;
+          if (!able || !ask || isFull()) return;
+          function no() { if (asked) refused = true; }
+          try {
+            var result = ask.call(root, { navigationUI: "hide" });
+            if (result && result.catch) result.catch(no);
+          } catch (e) { no(); }
+        }
+
+        function leaveFull() {
+          var leave = document.exitFullscreen || document.webkitExitFullscreen;
+          if (!leave || !isFull()) return;
+          var result = leave.call(document);
+          if (result && result.catch) result.catch(function () {});
+        }
+
+        // browsers allow it only as the answer to a finished tap; the game acts when the finger comes down
+        function onTapEnd(run) {
+          var names = ["pointerup", "touchend", "click"];
+          function done() {
+            names.forEach(function (name) { document.removeEventListener(name, done, true); });
+            run();
+          }
+          names.forEach(function (name) { document.addEventListener(name, done, true); });
+        }
+
+        if (isAndroidPhone && able && !installed) {
+          onTapEnd(function () {
+            tried = true;
+            enterFull(false);
+          });
+        } else {
+          tried = true;
+        }
+
+        ["fullscreenchange", "webkitfullscreenchange"].forEach(function (name) {
+          document.addEventListener(name, function () {
+            relayout();
             canvas.focus({ preventScroll: true });
           });
-          ["fullscreenchange", "webkitfullscreenchange"].forEach(function (name) {
-            document.addEventListener(name, function () {
-              var on = !!(document.fullscreenElement || document.webkitFullscreenElement);
-              root.classList.toggle("is-fullscreen", on);
-              fsButton.setAttribute("aria-label", on ? "Leave full screen" : "Full screen");
-              fsButton.title = on ? "Leave full screen" : "Full screen";
-              relayout();
-            });
-          });
-        }
+        });
+
+        // what the game asks the page (Plugins/WebGL/PixRowWeb.jslib)
+        window.PixRowPage = {
+          // 1 the full screen is possible, 2 it is on, 4 offer it
+          state: function () {
+            var can = able && !refused;
+            var on = isFull();
+            return (can ? 1 : 0) + (on ? 2 : 0) + (can && !on && tried ? 4 : 0);
+          },
+          full: function (on) {
+            if (!on) { leaveFull(); return; }
+            var use = navigator.userActivation;
+            if (use && use.isActive) enterFull(true);          // the finger is up already
+            else onTapEnd(function () { enterFull(true); });
+          },
+          world: function (night) {
+            root.classList.toggle("is-night", night);
+          },
+          // the part of the canvas under a notch or a gesture bar, 0 to 1 of its height
+          inset: function (bottom) {
+            if (!root.classList.contains("is-phone")) return 0;
+            var cs = getComputedStyle(page);
+            return px(bottom ? cs.getPropertyValue("padding-bottom") : cs.getPropertyValue("padding-top")) / Math.max(1, canvas.clientHeight);
+          }
+        };
 
         // ---------- loading screen ----------
 
@@ -170,7 +219,7 @@
           barFill.style.transform = "scaleX(" + Math.max(0.02, p) + ")";
           bar.setAttribute("aria-valuenow", String(Math.round(p * 100)));
           // Unity reports downloads up to 0.9, the rest is start-up
-          statusText.textContent = p < 0.9 ? "Loading Sky Harbour   " + Math.round(p * 100) + "%" : "Starting PixRow";
+          statusText.textContent = p < 0.9 ? "Loading " + Math.round(p * 100) + "%" : "Almost ready";
         }
 
         function hideLoader() {
@@ -188,17 +237,17 @@
         var problems = {
           browser: {
             title: "This browser can't run PixRow",
-            text: "PixRow needs WebGL 2. Try the latest Chrome, Safari, Firefox or Edge.",
+            text: "Please try a newer version of Chrome, Safari, Firefox or Edge.",
             retry: false
           },
           load: {
             title: "PixRow didn't load",
-            text: "Check your connection, then reload the page.",
+            text: "Please check your internet connection, then try again.",
             retry: true
           },
           crash: {
             title: "Something went wrong",
-            text: "Reload the page to play again.",
+            text: "Your progress is saved. Open it again to go on.",
             retry: true
           }
         };
@@ -240,16 +289,16 @@
         // ---------- Unity ----------
 
         var buildUrl = "Build";
-        var loaderUrl = buildUrl + "/web-0.24.0-web.loader.js";
+        var loaderUrl = buildUrl + "/web-0.25.0.loader.js";
         var config = {
           arguments: [],
-          dataUrl: buildUrl + "/web-0.24.0-web.data.unityweb",
-          frameworkUrl: buildUrl + "/web-0.24.0-web.framework.js.unityweb",
-          codeUrl: buildUrl + "/web-0.24.0-web.wasm.unityweb",
+          dataUrl: buildUrl + "/web-0.25.0.data.unityweb",
+          frameworkUrl: buildUrl + "/web-0.25.0.framework.js.unityweb",
+          codeUrl: buildUrl + "/web-0.25.0.wasm.unityweb",
           streamingAssetsUrl: "StreamingAssets",
           companyName: "PixRow",
           productName: "PixRow",
-          productVersion: "0.24.0-web",
+          productVersion: "0.25.0",
           showBanner: unityShowBanner,
           // replaces Unity's alert() box on a runtime error
           errorHandler: function (message) {

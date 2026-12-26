@@ -1,6 +1,6 @@
 /* PixRow web page. Two layouts:
-   phone: the game fills the visible screen inside the safe areas.
-   framed (computer, tablet, phone on its side): a portrait 9:19.5 area, centred.
+   phone: the game fills the visible screen.
+   framed (computer, tablet, phone on its side): the full height in the middle, the painted world on both sides.
    index.html sets html.is-phone or html.is-framed and the --stage-* sizes. */
 
 @font-face {
@@ -32,7 +32,15 @@
   --ink-mute: #bdd9e0;
   --amber: #ffcb52;
   --amber-deep: #f5a524;
-  --track: rgba(233, 230, 255, 0.14);
+
+  /* the game's cards: cream paper in a wooden frame, dark ink (docs/standards/01-look.md) */
+  --paper: #fff6df;
+  --paper-low: #fce9c6;
+  --paper-ink: #2e1b0e;
+  --paper-soft: #4f3421;
+  --wood: #b5672c;
+  --wood-low: #7a3d16;
+  --track: #e3c597;
   --focus: #ffd770;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -42,7 +50,7 @@
 
   --stage-w: 100vw;
   --stage-h: 100vh;
-  --radius: 0px;
+  --visible-h: 100vh;
 }
 
 *,
@@ -84,33 +92,41 @@ body {
 
 #page {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* only as tall as what can be seen: never under a browser bar */
+  height: 100dvh;
+  height: var(--visible-h);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
 }
 
-html.is-framed #page {
-  background:
-    radial-gradient(60% 55% at 50% 42%, var(--backdrop-glow) 0%, rgba(27, 28, 74, 0) 70%),
-    linear-gradient(180deg, var(--backdrop) 0%, var(--backdrop-edge) 100%);
-}
-
+/* the land goes on beside the game: SkySides.webp is the painting and its mirror image side by side, so it repeats
+   without a seam and the piece in the middle lies exactly under the game */
 html.is-framed #page::before {
   content: "";
   position: absolute;
-  inset: -48px;
-  background: url("SkyHome.webp") center 44% / cover;
-  opacity: .23;
-  filter: blur(36px);
+  inset: 0;
+  background: url("SkySides.webp") calc((100vw - var(--stage-w)) / 2) 0 / calc(var(--stage-w) * 2) 100% repeat-x;
   pointer-events: none;
 }
 
+html.is-framed.is-night #page::before {
+  background-image: url("GroveSides.webp");
+}
+
+/* the insets are only read here (index.html, PixRowPage.inset): the stage itself runs under the notch */
 html.is-phone #page {
-  /* the bands behind notch and home bar take the game's own top and bottom colour */
-  background: linear-gradient(180deg, var(--night-top) 0%, var(--night-low) 100%);
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
+}
+
+html.is-phone #stage {
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 
 /* ---------- the game area ---------- */
@@ -120,17 +136,13 @@ html.is-phone #page {
   flex: none;
   width: var(--stage-w);
   height: var(--stage-h);
-  border-radius: var(--radius);
   overflow: hidden;
   background: linear-gradient(180deg, var(--night-top) 0%, var(--night-mid) 50%, var(--night-low) 100%);
   isolation: isolate;
 }
 
 html.is-framed #stage {
-  box-shadow:
-    0 0 0 1px rgba(201, 198, 236, 0.07),
-    0 24px 60px -12px rgba(3, 3, 16, 0.75),
-    0 8px 24px -8px rgba(3, 3, 16, 0.5);
+  box-shadow: 0 0 44px 6px rgba(6, 26, 40, 0.5);
 }
 
 #unity-canvas {
@@ -155,7 +167,7 @@ html.is-framed #stage {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0 10%;
+  padding: 0;
   text-align: center;
   background: linear-gradient(180deg, transparent 53%, #0924383b 72%, #061e32a3),
     url("SkyHome.webp") center / 100% 100% no-repeat var(--night-top);
@@ -183,32 +195,33 @@ html.is-framed #stage {
 
 .pilot {
   position: absolute;
-  bottom: 29%;
+  bottom: 29.5%;
   width: min(45%, calc(var(--stage-h) * .21));
   aspect-ratio: 311 / 308;
   background: url("Friends.webp") .32% .53% / 403.22% 407.14% no-repeat;
 }
 
 .boarding, .problem {
-  background: #122e40f5;
-  border: 1px solid #fff3d191;
-  border-radius: 24px;
-  padding: 16px 20px 20px;
-  box-shadow: 0 5px 0 #071e2c80;
+  background: linear-gradient(180deg, var(--paper), var(--paper-low));
+  border: 9px solid var(--wood);
+  border-radius: 26px;
+  padding: 16px 22px 20px;
+  box-shadow: inset 0 0 0 1.5px var(--wood-low), 0 0 0 1px var(--wood-low), 0 10px 22px #0a182266;
 }
 
 .boarding {
   position: absolute;
-  top: 71%;
-  width: 76%;
+  bottom: 9%;
+  width: min(84%, 420px);
 }
 
 .bar {
   position: relative;
   width: 100%;
-  height: 8px;
+  height: 18px;
   border-radius: 99px;
   background: var(--track);
+  box-shadow: inset 0 1px 3px #7a3d1666;
   overflow: hidden;
 }
 
@@ -216,7 +229,7 @@ html.is-framed #stage {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--amber-deep) 0%, var(--amber) 100%);
+  background: linear-gradient(180deg, #e4562a 0%, #be3710 100%);
   transform-origin: 0 50%;
   transform: scaleX(0.02);
   transition: transform 260ms var(--ease-out);
@@ -226,17 +239,17 @@ html.is-framed #stage {
   margin: 0 0 10px;
   font-family: var(--font-display);
   min-height: 1.4em;
-  font-size: clamp(14px, calc(var(--stage-w) * .05), 23px);
+  font-size: clamp(22px, calc(var(--stage-w) * .066), 30px);
   line-height: 1.4;
-  letter-spacing: 0.02em;
-  color: var(--ink);
+  color: var(--paper-ink);
 }
 
 /* error, shown in place of the bar */
 
 .problem {
   display: none;
-  max-width: 30ch;
+  width: min(88%, 440px);
+  padding: 26px 22px 28px;
   text-wrap: balance;
   pointer-events: auto;
   user-select: text;
@@ -254,34 +267,38 @@ html.is-framed #stage {
 }
 
 .problem-title {
-  margin: 0 0 8px;
-  font-size: 17px;
-  line-height: 1.35;
-  color: var(--ink);
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 27px;
+  line-height: 1.25;
+  color: var(--paper-ink);
 }
 
 .problem-text {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--ink-soft);
+  font-size: 20px;
+  line-height: 1.45;
+  color: var(--paper-soft);
 }
 
 .problem-retry {
-  margin-top: 20px;
-  padding: 10px 20px;
-  border: 1px solid rgba(233, 230, 255, 0.28);
-  border-radius: 99px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
+  margin-top: 24px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 24px;
+  border: 2px solid #f3c45c;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #db4a1d, #be3710);
+  box-shadow: 0 4px 0 #7a1f06;
+  color: #fffbea;
+  font-family: var(--font-display);
+  font-size: 26px;
   cursor: pointer;
   transition: background-color 160ms ease, transform 160ms var(--ease-out);
 }
 
 .problem-retry:hover {
-  background: rgba(233, 230, 255, 0.08);
+  background: linear-gradient(180deg, #e4562a, #c93d14);
 }
 
 .problem-retry:active {
@@ -292,106 +309,26 @@ html.is-framed #stage {
   display: none;
 }
 
-/* ---------- line under the game (framed layout only) ---------- */
-
-#caption {
-  position: relative;
-  display: none;
-  width: var(--stage-w);
-  height: 44px;
-  margin-top: 14px;
-  padding: 0 4px 0 6px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-html.is-framed.has-caption #caption {
-  display: flex;
-}
-
-/* phone on its side: the game stays upright, a short note sits beside it */
+/* phone on its side: the game stays upright, a short note lies on the land beside it */
 .turn-note {
   display: none;
-  max-width: 16ch;
+  position: absolute;
+  left: 20px;
+  width: calc((100vw - var(--stage-w)) / 2 - 40px);
+  max-width: 220px;
   margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--ink-soft);
+  padding: 14px 16px;
+  border: 5px solid var(--wood);
+  border-radius: 18px;
+  background: var(--paper);
+  font-size: 20px;
+  line-height: 1.35;
+  color: var(--paper-ink);
+  text-align: center;
   text-wrap: balance;
 }
 
-html.is-phone-side #page {
-  flex-direction: row;
-  gap: 28px;
-}
-
 html.is-phone-side .turn-note {
-  display: block;
-}
-
-.caption-text {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
-  white-space: nowrap;
-}
-
-.caption-name {
-  font-family: var(--font-display);
-  font-size: 18px;
-  line-height: 1;
-  color: var(--ink);
-}
-
-.caption-note {
-  font-size: 13px;
-  line-height: 1;
-  color: var(--ink-mute);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#fullscreen {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ink-mute);
-  cursor: pointer;
-  transition: color 160ms ease, background-color 160ms ease, transform 160ms var(--ease-out);
-}
-
-#fullscreen:hover {
-  color: var(--ink);
-  background: rgba(233, 230, 255, 0.07);
-}
-
-#fullscreen:active {
-  transform: scale(0.95);
-}
-
-#fullscreen[hidden] {
-  display: none;
-}
-
-#fullscreen svg {
-  width: 18px;
-  height: 18px;
-}
-
-#fullscreen .icon-exit,
-html.is-fullscreen #fullscreen .icon-enter {
-  display: none;
-}
-
-html.is-fullscreen #fullscreen .icon-exit {
   display: block;
 }
 
